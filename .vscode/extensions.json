@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "esbenp.prettier-vscode",
+    "charliermarsh.ruff",
+    "james-yu.latex-workshop",
+    "tombi-toml.tombi",
+    "editorconfig.editorconfig"
+  ]
+}

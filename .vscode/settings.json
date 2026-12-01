@@ -1,0 +1,35 @@
+{
+  "latex-workshop.latex.recipes": [
+    { "name": "latexmk (latexmkrc)", "tools": ["latexmk-rc"] }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-rc",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.outDir": "%DIR%/../build",
+
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[github-actions-workflow]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+  "[toml]": { "editor.defaultFormatter": "tombi-toml.tombi" },
+  "ruff.path": ["${workspaceFolder}/.venv/bin/ruff"],
+
+  "latex-workshop.formatting.latex": "tex-fmt",
+  "latex-workshop.formatting.tex-fmt.path": "mise",
+  "latex-workshop.formatting.tex-fmt.args": ["exec", "--", "tex-fmt"],
+  "[latex]": { "editor.defaultFormatter": "James-Yu.latex-workshop" },
+  "[latex-class]": { "editor.defaultFormatter": "James-Yu.latex-workshop" }
+}

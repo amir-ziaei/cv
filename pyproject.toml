@@ -1,0 +1,23 @@
+[project]
+name = "cv"
+version = "0"
+requires-python = ">=3.15"
+dependencies = ["pypdf", "pdfminer.six"]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.uv]
+package = false
+exclude-newer = "14 days"
+
+[tool.ruff]
+line-length = 80
+indent-width = 2
+target-version = "py315"
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

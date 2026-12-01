@@ -1,0 +1,122 @@
+min_version = "2026.12.0"
+
+[settings]
+minimum_release_age = "14d"
+
+[tools]
+node = "26.13.1"
+python = "3.15.2"
+uv = "0.13.9"
+actionlint = "1.7.12"
+typos = "1.52.2"
+tombi = "1.11.3"
+"github:WGUNDERWOOD/tex-fmt" = "0.5.7"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+_.python.venv = { path = ".venv", create = true }
+
+# ------------------------------------------------------------------ setup
+[tasks.setup]
+description = "Install Node and Python packages from their lockfiles"
+run = [
+  "npm ci --no-audit --no-fund --loglevel=error",
+  "uv sync --locked --quiet",
+  "touch .venv/.setup-done",
+]
+# Skipped while the lockfiles are older than the last successful setup.
+sources = ["package.json", "package-lock.json", "pyproject.toml", "uv.lock"]
+outputs = [".venv/.setup-done"]
+
+# ------------------------------------------------------------------ build
+[tasks.build]
+description = "Build build/Amir_Ziaei_CV.pdf"
+dir = "{{config_root}}/src"  # latexmk reads src/latexmkrc from its working dir
+run = "latexmk"
+
+[tasks.clean]
+description = "Delete everything generated: all files and folders in .gitignore"
+run = "git clean -fdX"
+
+# ------------------------------------------------------------------ formatting
+[tasks.format]
+description = "Format all files (Prettier, ruff, tex-fmt, tombi)"
+depends = ["setup"]
+run = [
+  "prettier --write --log-level=warn .",
+  "ruff format",
+  "tex-fmt src/cv.tex src/cv.cls",
+  "tombi format -q",
+]
+
+[tasks."format:check"]
+description = "Fail if any file is not formatted"
+depends = ["setup"]
+run = [
+  "prettier --check --log-level=warn .",
+  "ruff format --check",
+  "tex-fmt --check src/cv.tex src/cv.cls",
+  "tombi format --check -q",
+]
+
+# ------------------------------------------------------------------ static checks
+[tasks."lint:tex"]
+description = "LaTeX lint (chktex); any warning fails"
+run = '''
+out="$(chktex -q -v0 src/cv.tex src/cv.cls)"
+if [ -n "$out" ]; then echo "$out"; exit 1; fi
+'''
+
+[tasks."lint:toml"]
+description = "TOML lint, including schema validation (tombi)"
+run = "tombi lint -q"
+
+[tasks."lint:py"]
+description = "Python lint (ruff)"
+depends = ["setup"]
+run = "ruff check"
+
+[tasks."lint:md"]
+description = "Markdown lint (markdownlint)"
+depends = ["setup"]
+run = "markdownlint-cli2 '**/*.md'"
+
+[tasks."lint:actions"]
+description = "GitHub Actions workflow lint (actionlint)"
+run = "actionlint"
+
+[tasks."lint:spell"]
+description = "Spelling, American English (typos for all files, cspell for the CV)"
+depends = ["setup"]
+run = ["typos", "cspell --no-progress --no-summary src/cv.tex"]
+
+[tasks.lint]
+description = "Run every static check"
+depends = [
+  "format:check",
+  "lint:tex",
+  "lint:toml",
+  "lint:py",
+  "lint:md",
+  "lint:actions",
+  "lint:spell",
+]
+
+# ------------------------------------------------------------------ output checks
+# These read the existing PDF and don't build it, so CI can build with its own
+# TeX Live container first. `check` builds before running them.
+[tasks."check:log"]
+description = "Fail on any LaTeX warning, over/underfull box or missing glyph"
+run = '''
+if grep -nE "Warning|Overfull|Underfull|Missing character" build/cv.log; then exit 1; fi
+'''
+
+[tasks."check:ats"]
+description = "ATS readiness check of the built PDF"
+depends = ["setup"]
+run = "python scripts/ats_check.py build/Amir_Ziaei_CV.pdf src/cv.tex --dump build/ats"
+
+[tasks.check]
+description = "Everything CI runs: static checks, build, output checks"
+depends = ["lint", "build"]
+run = "mise run check:log ::: check:ats"

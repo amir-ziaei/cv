@@ -1,0 +1,8 @@
+[format.rules]
+indent-width = 2
+line-width = 80
+
+# Format only; never reorder keys or array values.
+[schema.format.rules]
+table-keys-order.enabled = false
+array-values-order.enabled = false

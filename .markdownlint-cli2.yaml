@@ -1,0 +1,4 @@
+config:
+  default: true
+  MD013: false # line length: Prettier wraps prose, tables cannot wrap
+gitignore: true

@@ -1,0 +1,4 @@
+@default_files = ('cv.tex');
+$pdf_mode = 5; # XeLaTeX
+$out_dir  = '../build';
+$success_cmd = 'cp ../build/cv.pdf ../build/Amir_Ziaei_CV.pdf';
