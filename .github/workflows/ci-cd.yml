@@ -53,6 +53,9 @@ jobs:
           working_directory: src
           args: -file-line-error -halt-on-error -interaction=nonstopmode
 
+      - name: Restore build directory ownership
+        run: sudo chown -R "$(id -u):$(id -g)" build
+
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
         with:
           # mise itself is exempt from the 14-day rule until 2026-12-15 (mise.lock
