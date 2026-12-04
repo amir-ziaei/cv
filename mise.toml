@@ -114,7 +114,7 @@ if grep -nE "Warning|Overfull|Underfull|Missing character" build/cv.log; then ex
 [tasks."check:ats"]
 description = "ATS readiness check of the built PDF"
 depends = ["setup"]
-run = "python scripts/ats_check.py build/Amir_Ziaei_CV.pdf src/cv.tex --dump build/ats"
+run = "python scripts/ats_check.py build/Amir_Ziaei_CV.pdf src/cv.tex --max-pages 1 --dump build/ats"
 
 [tasks.check]
 description = "Everything CI runs: static checks, build, output checks"

@@ -3,17 +3,68 @@
 \documentclass{cv}
 
 \cvmeta{Amir Ziaei}
-{Amir Ziaei \textendash{} Software Engineer CV}
-{Software Engineer}
+{Amir Ziaei \textendash{} Senior Software Engineer CV}
+{Senior Software Engineer, Full-Stack, Frontend, TypeScript, JavaScript, React, Next.js, Node.js, AWS}
 
 \begin{document}
 
 % ==================================================================== Header
-\cvheader{Amir Ziaei}{Software Engineer}{%
+\cvheader{Amir Ziaei}{Senior Software Engineer}{%
   Kaunas, Lithuania%
   \cvsep\href{mailto:a@amirziaei.me}{a@amirziaei.me}%
   \cvsep\href{https://www.linkedin.com/in/amirziaei/}{linkedin.com/in/amirziaei}%
-  \cvsep\href{https://github.com/amir-ziaei}{github.com/amir-ziaei}%
+  \cvsep\href{https://github.com/amir-ziaei}{github.com/amir-ziaei}\\
+  EU Blue Card holder (Lithuania)%
+  \cvsep{}Open to remote work and relocation%
 }
+
+% =================================================================== Summary
+\section{Summary}
+\cvsummary{Senior Software Engineer with 5+ years of professional experience, building for the web since 2012, specializing in full-stack TypeScript with React and Node.js. Shipped real-time maps for UK emergency services, event-driven microservices for Sony, and privacy-critical web systems serving millions of monthly visits at Flo Health.}
+
+% ==================================================================== Skills
+\section{Skills}
+
+\cvskill{Languages}{TypeScript, JavaScript, SQL, HTML, CSS, PHP}
+\cvskill{Frontend}{React, Next.js, React Router, Redux, React Query, Web Components, Vite, web performance}
+\cvskill{Backend}{Node.js, Express.js, REST, GraphQL, event-driven systems (Kafka), LLM apps with RAG (Amazon Bedrock)}
+\cvskill{Cloud \& Data}{AWS, serverless, Cloudflare, Docker, Terraform, MySQL, DynamoDB, Databricks}
+\cvskill{Quality \& Operations}{Testing (Vitest, Jest, Playwright), CI/CD (GitHub Actions), monitoring (Sentry, Chronosphere)}
+
+% ================================================================ Experience
+\section{Experience}
+
+\cventry{Flo Health}{Vilnius, Lithuania (Hybrid)}{Senior Software Engineer}{Sep 2024 -- Jul 2026}
+\begin{itemize}
+  \item \textbf{Tracking platform:} Owned client- and server-side tracking (Google Tag Manager) for 30+ funnels (millions of monthly visits, eight-figure ad spend) across 10+ ad/analytics platforms; recovered attribution for Meta, the largest paid channel, by fixing a cross-domain cookie bug.
+  \item \textbf{Incident response:} Restored funnels within hours after the vendor account was terminated in error; led the postmortem for 100+ engineers and drove fixes (soft vendor dependencies, config backups, dual sign-off).
+  \item \textbf{Consent migration:} Co-migrated 5 cross-team apps on 30+ domains to Usercentrics under 4 privacy regimes; phased rollout, 100+ E2E tests, zero breakage or privacy incidents (Next.js, React, PHP, Playwright).
+  \item \textbf{Data pipeline:} Self-initiated a pipeline and dashboards comparing internal and ad-platform conversions, replacing manual exports and catching discrepancies before stakeholders did (Databricks, Apache Spark, Terraform).
+  \item \textbf{Promo codes:} Co-built a discount and gift-code redemption funnel with tens of thousands of redemptions in its first months, including a Revolut Premium partnership reaching hundreds of thousands of users (Next.js, Node.js, Kubernetes).
+  \item \textbf{Legacy Next.js app:} Revived an abandoned headless landing-page app; made it privacy-compliant and trackable, and trained engineers to maintain it and marketing to publish pages in seconds (Contentful, Next.js).
+  \item \textbf{Mentoring:} Onboarded and mentored senior contractor engineers.
+\end{itemize}
+
+\cventry{Zenitech}{Kaunas, Lithuania (Hybrid)}{Senior Software Engineer (promoted from Software Engineer, May 2024)}{Apr 2021 -- Sep 2024}
+\begin{itemize}
+  \item \textbf{Sony, partner-relations microservice:} As interim tech lead of a 9-person Scrum team, drove the inbox/outbox design for an event-driven microservice and shipped it to production; worked with Sony architects on data modeling, AWS architecture, observability, and out-of-order events (Kafka, DynamoDB, GraphQL, Node.js).
+  \item \textbf{Sony, partner help services:} Built a composite API (KrakenD, AWS Lambda), a multilingual React micro-frontend, and a reusable contextual-help widget library (Web Components).
+  \item \textbf{ResilienceDirect, UK emergency services:} Built real-time, multi-layer maps for thousands of responders; modernized a 50k-line JavaScript frontend and introduced CI (React, Redux, OpenLayers, WebSockets).
+  \item \textbf{LLM chat platform:} As sole developer reporting to the CTO, built a ChatGPT-style proof of concept with streaming and RAG on Amazon Bedrock (Hono, React).
+  \item \textbf{Mentoring and hiring:} Ran weekly React training, mentored engineers, designed interview challenges, interviewed candidates, and gave a web performance talk (\href{https://slides.com/amirziaei/speed-up-or-lose-out}{slides.com/amirziaei/speed-up-or-lose-out}).
+\end{itemize}
+
+\cventry{Self-employed}{Remote}{Web Developer}{2012 -- 2019}
+\begin{itemize}
+  \item Built and ran an online shop from scratch in PHP and MySQL, built and hosted websites for 20+ clients, and released WordPress and vBulletin plugins and themes.
+\end{itemize}
+
+% ================================================================= Education
+\section{Education}
+
+\cventry{Vilnius University}{Kaunas, Lithuania}{Bachelor of Computing in Information Systems and Cyber Security}{Sep 2019 -- Jan 2023}
+\begin{itemize}
+  \item GPA: 3.85/4.0. Admitted with the maximum score, won a merit scholarship every semester (the top award in most), and graduated first in the class while working as an engineer.
+\end{itemize}
 
 \end{document}

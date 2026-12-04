@@ -173,7 +173,7 @@ def parse_source(path: Path) -> Expected:
 
   entries = [
     (
-      f"{tex_to_text(role)} | {tex_to_text(org)}",
+      f"{tex_to_text(org)} | {tex_to_text(role)}",
       f"{tex_to_text(dates)} | {tex_to_text(loc)}",
     )
     for org, loc, role, dates in macro_args(body, "cventry", 4)
@@ -193,7 +193,12 @@ def parse_source(path: Path) -> Expected:
   ]
 
   return Expected(
-    header=[tex_to_text(name), tex_to_text(headline), tex_to_text(contact)],
+    # The contact block may span several lines, separated by "\\".
+    header=[
+      tex_to_text(name),
+      tex_to_text(headline),
+      *(tex_to_text(line) for line in contact.split("\\\\")),
+    ],
     sections=[tex_to_text(s) for (s,) in macro_args(body, "section", 1)],
     entries=entries,
     projects=projects,
@@ -318,11 +323,12 @@ def check_text(text: str, parser: str, r: Report, exp: Expected) -> None:
   if not bad:
     r.passes += 1
 
+  # Long tokens with "/" or "@" are URLs, paths or emails, not glued words.
   tokens = text.split()
   glued = [
     t
     for t in tokens
-    if len(t) > MAX_TOKEN_LEN and not re.match(r"https?://|\S+@", t)
+    if len(t) > MAX_TOKEN_LEN and "/" not in t and "@" not in t
   ]
   r.check(
     not glued,

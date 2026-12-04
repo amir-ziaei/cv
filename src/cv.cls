@@ -30,6 +30,9 @@
 \definecolor{cvtext}{HTML}{1A1A1A}
 \definecolor{cvaccent}{HTML}{1F4E79}
 \definecolor{cvmuted}{HTML}{4D4D4D}
+% Set the text color here, not as a fontspec Color option: a font-level color
+% overrides every \color command, which would hide the accent and muted colors.
+\AtBeginDocument{\color{cvtext}}
 
 % ---------------------------------------------------------------- Fonts
 \RequirePackage{fontspec}
@@ -41,7 +44,6 @@
   BoldFont       = *-Bol,
   ItalicFont     = *-RegIta,
   BoldItalicFont = *-BolIta,
-  Color          = cvtext,
 ]
 \newfontfamily\cvnamefont{Lato-Lig}[Path=fonts/lato/, Extension=.ttf]
 % Lato 1.x on purpose: under XeLaTeX, Lato 2.x maps "-" to U+2010 in the PDF
@@ -51,13 +53,14 @@
 % ---------------------------------------------------------------- Sections
 \RequirePackage{titlesec}
 \titleformat{\section}
-{\color{cvaccent}\large\bfseries}
+{\color{cvaccent}\normalsize\bfseries\addfontfeature{LetterSpace=8}}
 {}{0pt}{}
 [{\color{cvaccent}\titlerule[0.6pt]}]
 \titlespacing*{\section}{0pt}{9pt}{5pt}
 
 % ---------------------------------------------------------------- Lists
 \RequirePackage{enumitem}
+\RequirePackage{needspace}
 \setlist[itemize]{
   label     = \textbullet,
   leftmargin= 1.1em,
@@ -66,6 +69,8 @@
   itemsep   = 1.5pt,
   parsep    = 0pt,
   partopsep = 0pt,
+  % Never split a bullet across pages.
+  before    = {\interlinepenalty=10000\relax},
 }
 
 % ---------------------------------------------------------------- Links
@@ -87,7 +92,7 @@
 % \cvheader{Full Name}{Headline}{contact line}
 \newcommand{\cvsep}{\ |\ }
 \newcommand{\cvheader}[3]{%
-  {\centering
+  {%
     {\cvnamefont\fontsize{26pt}{30pt}\selectfont #1\par}\vspace{3pt}%
     {\color{cvaccent}\large #2\par}\vspace{3pt}%
     {\color{cvmuted}\small #3\par}%
@@ -106,9 +111,11 @@
 
 % \cventry{Organization}{Location}{Role}{Dates}
 % Followed by an itemize block with the bullets.
+% Needspace keeps an entry's heading on the same page as its first bullets.
 \newcommand{\cventry}[4]{%
   \par\addvspace{6pt}%
-  {\bfseries #3}\cvsep#1\par
+  \Needspace{3.5\baselineskip}%
+  {\bfseries #1}\cvsep{\color{cvaccent}#3}\par
   {\color{cvmuted}\small #4\cvsep#2\par}%
   \addvspace{1pt}%
 }
