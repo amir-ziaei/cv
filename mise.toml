@@ -15,6 +15,9 @@ tombi = "1.11.3"
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
 _.python.venv = { path = ".venv", create = true }
+# The TeX Live image CI builds in, pinned by digest; `mise run build:ci` uses
+# the same one. Renovate bumps it (see .github/renovate.json).
+TEXLIVE_IMAGE = "ghcr.io/xu-cheng/texlive-alpine:20261001@sha256:c06416ebbc69c8e90e07d1f1a6f7a3f9b334e773daa3543ce879ea533317c3a7"
 
 # ------------------------------------------------------------------ setup
 [tasks.setup]
@@ -33,6 +36,26 @@ outputs = [".venv/.setup-done"]
 description = "Build build/Amir_Ziaei_CV.pdf"
 dir = "{{config_root}}/src"  # latexmk reads src/latexmkrc from its working dir
 run = "latexmk"
+
+# Byte-identical to CI's build, at the cost of speed: the image is x86-only,
+# so on Apple Silicon it runs emulated. Use `build` for everyday editing.
+[tasks."build:ci"]
+description = "Build exactly as CI does, in the pinned TeX Live image (needs Docker)"
+run = '''
+set -e
+# The container writes to a new, empty folder each run, moved into build/ after.
+# Docker Desktop on macOS can show a container stale copies of files deleted
+# from a folder it has mounted before (e.g. by `mise run clean`).
+mkdir -p build
+out="$(mktemp -d build/.ci.XXXXXX)"
+trap 'rm -rf "$out"' EXIT
+docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e TEXMFVAR=/tmp/texmf-var \
+  -e SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}" \
+  -v "$PWD:/work:ro" -v "$PWD/$out:/work/build" -w /work/src "$TEXLIVE_IMAGE" \
+  latexmk -file-line-error -halt-on-error -interaction=nonstopmode
+cp -R "$out"/. build/
+'''
 
 [tasks.clean]
 description = "Delete everything generated: all files and folders in .gitignore"
@@ -155,6 +178,11 @@ usage = 'arg "<reference>" help="Reference PDF, e.g. the last published CV"'
 run = "python scripts/visual_diff.py ${usage_reference?} build/Amir_Ziaei_CV.pdf --out build/visual"
 
 [tasks.check]
-description = "Everything CI runs: static checks, build, output checks"
+description = "Static checks, build with your local TeX Live, output checks"
 depends = ["lint", "build"]
+run = "mise run check:log ::: check:ats ::: check:pdf ::: check:pdfua"
+
+[tasks."check:ci"]
+description = "Exactly what CI runs: static checks, build:ci, output checks"
+depends = ["lint", "build:ci"]
 run = "mise run check:log ::: check:ats ::: check:pdf ::: check:pdfua"

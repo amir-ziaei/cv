@@ -58,7 +58,9 @@ formats it the same way `mise run format` does.
 | `mise run build`                 | Build the PDF                                   |
 | `mise run clean`                 | Delete everything generated (all ignored files) |
 | `mise run format`                | Format every file                               |
-| `mise run check`                 | Run every check and build the PDF, as CI does   |
+| `mise run check`                 | Build the PDF and run every check               |
+| `mise run build:ci`              | Build the PDF in CI's TeX Live image (Docker)   |
+| `mise run check:ci`              | Run exactly what CI runs, using `build:ci`      |
 | `mise run check:reproducible`    | Build twice and check the PDFs are identical    |
 | `mise run diff:visual <ref.pdf>` | Compare the PDF with an earlier one, as images  |
 | `mise tasks`                     | List all tasks, including each individual check |
@@ -86,9 +88,13 @@ formats it the same way `mise run format` does.
   English. Add names cspell doesn't know to `cspell.words` in `package.json`.
 - **Build:** LuaLaTeX, via `src/latexmkrc`, with no LaTeX warnings. The build is
   reproducible: the PDF's dates come from the last commit (`SOURCE_DATE_EPOCH`),
-  so the same commit always gives the same bytes. CI builds with the newest TeX
-  Live; `src/cv.cls` supports both the LaTeX kernel TeX Live 2026 shipped with
-  (2025-11-01) and later ones, whose tagged lists and headings work differently.
+  so the same commit always gives the same bytes. CI builds in a TeX Live Docker
+  image pinned by digest (`TEXLIVE_IMAGE` in `mise.toml`); `mise run build:ci`
+  builds in the same image, so its PDF is byte-identical to CI's.
+  `mise run build` (and LaTeX Workshop) use your own TeX Live instead: faster,
+  but its package versions can differ from CI's. `src/cv.cls` supports both the
+  LaTeX kernel TeX Live 2026 shipped with (2025-11-01) and later ones, whose
+  tagged lists and headings work differently.
 - **ATS:** `scripts/ats_check.py` reads the PDF's text with four parsers, pypdf,
   pdfminer, PyMuPDF and Poppler (`pdftotext`), and checks it against
   `src/cv.tex`: one A4 page, metadata set, every line, bullet and link present
@@ -128,4 +134,4 @@ To update a tool by hand, change its version, refresh the lockfile, then run
 | Node, Python, uv, tex-fmt, tombi, actionlint, typos | `mise.toml`      | `mise lock --platform macos-arm64,macos-x64,linux-x64,linux-arm64` |
 | Prettier, markdownlint, cspell                      | `package.json`   | `npm install`                                                      |
 | ruff, pypdf, pdfminer.six, PyMuPDF                  | `pyproject.toml` | `uv lock --upgrade-package <name>`                                 |
-| veraPDF (Docker image, by digest)                   | `mise.toml`      | (none: update the tag and digest in `check:pdfua`)                 |
+| TeX Live, veraPDF (Docker images, by digest)        | `mise.toml`      | (none: update the tag and digest)                                  |

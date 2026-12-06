@@ -46,16 +46,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Compile with LuaLaTeX (uses latexmkrc)
-        uses: xu-cheng/latex-action@6549dc21effb2730855a1281407ecfcececc6c1b # 4.1.0
-        with:
-          root_file: cv.tex
-          working_directory: src
-          args: -file-line-error -halt-on-error -interaction=nonstopmode
-
-      - name: Restore build directory ownership
-        run: sudo chown -R "$(id -u):$(id -g)" build
-
       - name: Install Poppler (pdftotext, for the ATS check)
         run: |
           sudo apt-get update
@@ -66,6 +56,11 @@ jobs:
           # mise itself is exempt from the 14-day rule until 2026-12-15 (mise.lock
           # needs 2026.12.0). Then replace with: minimum_release_age: 14d
           version: 2026.12.0
+
+      # Same command as locally: LuaLaTeX via latexmkrc, in the TeX Live image
+      # pinned in mise.toml (TEXLIVE_IMAGE).
+      - name: Build in the pinned TeX Live image
+        run: mise run build:ci
 
       - name: LaTeX log, ATS, PDF and PDF/UA checks
         run: "mise run check:log ::: check:ats ::: check:pdf ::: check:pdfua"
