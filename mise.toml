@@ -116,7 +116,45 @@ description = "ATS readiness check of the built PDF"
 depends = ["setup"]
 run = "python scripts/ats_check.py build/Amir_Ziaei_CV.pdf src/cv.tex --max-pages 1 --dump build/ats"
 
+[tasks."check:pdf"]
+description = "PDF integrity, metadata, fonts, links, tagging and layout check"
+depends = ["setup"]
+run = "python scripts/pdf_check.py build/Amir_Ziaei_CV.pdf src/cv.tex --render build/render"
+
+# veraPDF, the reference PDF/UA validator, runs from its official Docker image
+# (pinned by digest). Locally it is skipped, with a message, if Docker isn't
+# running; in CI it always runs.
+[tasks."check:pdfua"]
+description = "PDF/UA-1 validation of the built PDF (veraPDF, needs Docker)"
+run = '''
+if [ -z "$CI" ] && ! docker info >/dev/null 2>&1; then
+  echo "SKIPPED: PDF/UA validation needs Docker, which isn't running"
+  exit 0
+fi
+docker run --rm --platform linux/amd64 -v "$PWD/build:/data:ro" \
+  verapdf/cli:v1.30.3@sha256:d74b7026c18a0f171e73c153b617fe6520e1511feb24ca98a348b2bb897669fb \
+  -f ua1 --format text --verbose /data/Amir_Ziaei_CV.pdf \
+  | tee build/verapdf.txt
+'''
+
+[tasks."check:reproducible"]
+description = "Build twice from scratch and fail unless the PDFs are identical"
+run = '''
+set -e
+rm -rf build && mise run build >/dev/null && a="$(shasum build/cv.pdf)"
+rm -rf build && mise run build >/dev/null && b="$(shasum build/cv.pdf)"
+echo "$a"; echo "$b"
+[ "${a%% *}" = "${b%% *}" ] || { echo "FAIL: builds differ"; exit 1; }
+echo "Reproducible: both builds are byte-identical"
+'''
+
+[tasks."diff:visual"]
+description = "Compare the built PDF with a reference PDF, page images in build/visual"
+depends = ["setup"]
+usage = 'arg "<reference>" help="Reference PDF, e.g. the last published CV"'
+run = "python scripts/visual_diff.py ${usage_reference?} build/Amir_Ziaei_CV.pdf --out build/visual"
+
 [tasks.check]
 description = "Everything CI runs: static checks, build, output checks"
 depends = ["lint", "build"]
-run = "mise run check:log ::: check:ats"
+run = "mise run check:log ::: check:ats ::: check:pdf ::: check:pdfua"

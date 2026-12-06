@@ -2,12 +2,14 @@
 """ATS readiness check for the compiled CV.
 
 Commercial applicant tracking systems can't be run in CI, so this script
-does the next best thing: it extracts the PDF text layer with two parsers
-and checks the text against what cv.tex says should be there.
+does the next best thing: it extracts the PDF text layer with three
+independent parsers and checks the text against what cv.tex says should be
+there.
 
   * pypdf       - a stream-order extractor, like simple ATS parsers
   * pdfminer    - a layout-analyzing extractor, like many ATS (and the
                   libraries they build on), which groups text into blocks
+  * pymupdf     - MuPDF, a C engine with its own font and text handling
 
 Checks
   PDF       page count, A4 size, metadata, language, no encryption,
@@ -32,6 +34,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pymupdf
 from pdfminer.high_level import extract_text as pdfminer_extract
 from pypdf import PdfReader
 
@@ -156,8 +159,9 @@ class Expected:
   projects: list[str]
   items: list[str]
   keywords: list[str]
-  links: list[str]
+  links: list[tuple[str, str]]  # (URL, visible text)
   title: str
+  author: str
 
 
 def parse_source(path: Path) -> Expected:
@@ -169,7 +173,7 @@ def parse_source(path: Path) -> Expected:
   meta = macro_args(tex, "cvmeta", 3)
   if not meta:
     raise ValueError("cv.tex has no \\cvmeta: PDF metadata would be empty")
-  _, title, keywords = meta[0]
+  author, title, keywords = meta[0]
 
   entries = [
     (
@@ -188,8 +192,8 @@ def parse_source(path: Path) -> Expected:
       r"\\item\s+(.*?)(?=\\item(?![A-Za-z])|\\end\{itemize\})", body, re.S
     )
   ]
-  links = [u for u, _ in macro_args(body, "href", 2)] + [
-    u for (u,) in macro_args(body, "url", 1)
+  links = [(u, tex_to_text(t)) for u, t in macro_args(body, "href", 2)] + [
+    (u, u) for (u,) in macro_args(body, "url", 1)
   ]
 
   return Expected(
@@ -206,6 +210,7 @@ def parse_source(path: Path) -> Expected:
     keywords=[k.strip() for k in keywords.split(",") if k.strip()],
     links=links,
     title=tex_to_text(title),
+    author=tex_to_text(author),
   )
 
 
@@ -296,7 +301,7 @@ def check_pdf(
     for page in reader.pages
     for a in page.get("/Annots", []) or []
   }
-  for url in exp.links:
+  for url, _ in exp.links:
     r.check(url in annots, f"link {url} is not a clickable annotation")
 
 
@@ -405,6 +410,9 @@ def main() -> int:
   texts = {
     "pypdf": "\n".join(p.extract_text() or "" for p in reader.pages),
     "pdfminer": pdfminer_extract(str(args.pdf)),
+    "pymupdf": "\n".join(
+      p.get_text(sort=False) for p in pymupdf.open(args.pdf)
+    ),
   }
 
   if args.dump:

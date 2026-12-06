@@ -2,7 +2,11 @@
 name = "cv"
 version = "0"
 requires-python = ">=3.15"
-dependencies = ["pypdf", "pdfminer.six"]
+dependencies = [
+  "pypdf",
+  "pdfminer.six",
+  "pymupdf>=1.28.2",
+]
 
 [dependency-groups]
 dev = ["ruff"]
