@@ -8,7 +8,7 @@ ats_check.py checks what parsers read. This script checks the PDF itself:
               attachments, forms, scripts, layers or images
   Metadata    Info dictionary matches \\cvmeta in cv.tex, XMP agrees with it,
               dates are set and sane, PDF/UA-1 identifier, language, title
-              shown in the window title bar
+              shown in the window title bar, one bookmark per section
   Fonts       every font embedded, subset, Lato only, has a ToUnicode map, no
               Type 3 fonts or synthetic bold (stroked text)
   Links       exactly the links in cv.tex: URI actions with https or mailto,
@@ -195,6 +195,19 @@ def check_metadata(reader: PdfReader, r: Report, exp: Expected) -> None:
     r.check(bool(info.get(key)), f"Info {key} is empty")
   extra = set(info) - INFO_KEYS
   r.check(not extra, f"non-standard Info keys: {sorted(extra)}")
+
+  # Bookmarks: one per section, in order, each pointing into the document.
+  marks = [o for o in reader.outline if not isinstance(o, list)]
+  r.check(
+    [m.title for m in marks] == exp.sections,
+    f"bookmarks {[m.title for m in marks]} != sections {exp.sections}",
+  )
+  for m in marks:
+    try:
+      page_ok = reader.get_destination_page_number(m) >= 0
+    except Exception:
+      page_ok = False
+    r.check(page_ok, f"bookmark {m.title!r} points nowhere")
 
   r.check(root.get("/Lang") == "en-US", f"/Lang is {root.get('/Lang')!r}")
   vp = root.get("/ViewerPreferences") or {}

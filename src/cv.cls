@@ -83,32 +83,64 @@
 \newcommand{\cvtagas}[1]{\tagpdfsetup{para/tag=#1}}
 
 % ---------------------------------------------------------------- Sections
-% titlesec bypasses the kernel's heading tagging, so the heading is tagged
-% via \cvtagas. \raggedright is set here as well: without it the tagged
-% heading paragraph raises Underfull \hbox warnings.
-\RequirePackage{titlesec}
-\titleformat{\section}
-{\cvtagas{H2}\raggedright\color{cvaccent}\normalsize\bfseries\addfontfeature{LetterSpace=8}}
-{}{0pt}{}
-[{\color{cvaccent}\titlerule[0.6pt]}]
-\titlespacing*{\section}{0pt}{9pt}{5pt}
+% \section{Title}: an H2 heading with a rule under it, and a bookmark.
+% Defined here rather than with titlesec: LaTeX's tagging code reimplements
+% \section (from the 2026-06-01 kernel, with templates) in ways titlesec
+% can't follow. The spacing is what titlesec gave (\titlespacing* 9pt/5pt
+% and a \titlerule[0.6pt] under the title).
+\newcounter{cvsection}
+\RenewDocumentCommand{\section}{s m}{%
+  \par\addpenalty{\@secpenalty}\addvspace{9pt}%
+  \stepcounter{cvsection}%
+  \pdfbookmark[1]{#2}{cvsection.\arabic{cvsection}}%
+  {%
+    \cvtagas{H2}\raggedright\interlinepenalty\@M
+    \color{cvaccent}\normalsize\bfseries\addfontfeature{LetterSpace=8}%
+    #2\strut\par
+  }%
+  \nobreak%
+  {\color{cvaccent}\hrule height 0.6pt}%
+  % The penalty after the skip keeps it from merging with the \addvspace of
+  % the next entry, as with titlesec.
+  \nobreak\vskip 5pt\relax\nobreak%
+  \@afterheading
+}
 
 % ---------------------------------------------------------------- Lists
-% Under tagging, LaTeX replaces itemize with its tagged "block" implementation,
-% which ignores enumitem. Its spacing is set on the template instances below
-% (same values the class used with enumitem: topsep 2pt, itemsep 1.5pt,
-% parsep 0pt, leftmargin 1.1em, labelsep 0.5em).
+% With tagging, LaTeX replaces enumitem with its own tagged lists. From the
+% 2026-06-01 kernel they read these enumitem keys; older kernels ignore
+% them, so the same values are set on their list templates below.
+\RequirePackage{enumitem}
 \RequirePackage{needspace}
-\EditInstance{block}{listblock-1}{
-  begin-vspace       = 2pt,
-  begin-extra-vspace = 0pt,
-  para-vspace        = 0pt,
-  left-margin        = 1.1em,
+\setlist[itemize]{
+  label      = \textbullet,
+  leftmargin = 1.1em,
+  labelsep   = 0.5em,
+  labelwidth = 0.6em, % leftmargin - labelsep: the bullet sits at the margin
+  topsep     = 2pt,
+  itemsep    = 1.5pt,
+  parsep     = 0pt,
+  partopsep  = 0pt,
 }
-\EditInstance{list}{itemize-1}{
-  item-vspace = 1.5pt,
-  label-sep   = 0.5em,
-  label-width = 0.6em, % leftmargin - labelsep: label sits flush at the margin
+% The 2026-06-01 kernel takes the space after a list from its default
+% \topsep, not from topsep above, so set it to match.
+\IfFormatAtLeastTF{2026/06/01}{%
+  \EditInstance{block}{std-list-1}{
+    end-vspace       = 2pt,
+    end-extra-vspace = 0pt,
+  }%
+}{%
+  \EditInstance{block}{listblock-1}{
+    begin-vspace       = 2pt,
+    begin-extra-vspace = 0pt,
+    para-vspace        = 0pt,
+    left-margin        = 1.1em,
+  }%
+  \EditInstance{list}{itemize-1}{
+    item-vspace = 1.5pt,
+    label-sep   = 0.5em,
+    label-width = 0.6em,
+  }%
 }
 % Never split a bullet across pages.
 \AddToHook{env/itemize/begin}{\interlinepenalty=10000\relax}
