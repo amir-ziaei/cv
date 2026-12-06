@@ -1,4 +1,14 @@
 @default_files = ('cv.tex');
-$pdf_mode = 5; # XeLaTeX
+$pdf_mode = 4; # LuaLaTeX (needed for PDF tagging; see cv.cls)
 $out_dir  = '../build';
 $success_cmd = 'cp ../build/cv.pdf ../build/Amir_Ziaei_CV.pdf';
+
+# Reproducible output: the same source gives a byte-identical PDF. The PDF's
+# dates (and the /ID derived from them) come from SOURCE_DATE_EPOCH, which
+# defaults to the time of the last commit, and are written in UTC.
+if (!defined $ENV{SOURCE_DATE_EPOCH}) {
+  my $t = `git log -1 --format=%ct 2>/dev/null`;
+  chomp $t;
+  $ENV{SOURCE_DATE_EPOCH} = $t if $t =~ /^\d+$/;
+}
+$ENV{TZ} = 'UTC';

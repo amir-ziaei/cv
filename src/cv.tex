@@ -1,9 +1,17 @@
 % chktex-file 8   en dashes in date ranges are spaced on purpose (Apr 2021 -- Present)
 % chktex-file 13  irrelevant: the class sets \frenchspacing
+% Tagged PDF (structure tree, alt text for links), PDF/UA-1, PDF 1.7.
+% Must come before \documentclass. Requires LuaLaTeX (see src/latexmkrc).
+\DocumentMetadata{
+  lang         = en-US,
+  pdfversion   = 1.7,
+  pdfstandard  = ua-1,
+  tagging      = on,
+}
 \documentclass{cv}
 
 \cvmeta{Amir Ziaei}
-{Amir Ziaei \textendash{} Senior Software Engineer CV}
+{Amir Ziaei – Senior Software Engineer CV}
 {Senior Software Engineer, Full-Stack, Frontend, TypeScript, JavaScript, React, Next.js, Node.js, AWS}
 
 \begin{document}

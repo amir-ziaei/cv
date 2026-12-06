@@ -1,12 +1,16 @@
 # CV
 
-My personal CV, written in LaTeX. It is one page long, ATS-friendly, and
-designed to be easy to read on screen and in print.
+My personal CV, written in LaTeX. It is one page long, ATS-friendly, designed to
+be easy to read on screen and in print, and a tagged, accessible PDF (PDF/UA-1,
+validated with veraPDF).
 
 ## Setup
 
-You need [TeX Live](https://tug.org/texlive/) and [mise](https://mise.jdx.dev).
-mise installs every other tool at the version this repo pins.
+You need [TeX Live](https://tug.org/texlive/) 2026 or later (for LuaLaTeX's PDF
+tagging) and [mise](https://mise.jdx.dev). mise installs every other tool at the
+version this repo pins. The PDF/UA check also needs
+[Docker](https://www.docker.com) running; without it, `mise run check` skips
+that one check and says so.
 
 **macOS**, with [Homebrew](https://brew.sh) (MacTeX is TeX Live for macOS):
 
@@ -19,7 +23,7 @@ brew install mise
 
 ```bash
 sudo apt update
-sudo apt install git curl texlive-xetex texlive-latex-extra latexmk chktex
+sudo apt install git curl texlive-luatex texlive-latex-extra latexmk chktex
 curl https://mise.run | sh
 ```
 
@@ -48,23 +52,27 @@ formats it the same way `mise run format` does.
 
 ## Commands
 
-| Command           | What it does                                    |
-| ----------------- | ----------------------------------------------- |
-| `mise run build`  | Build the PDF                                   |
-| `mise run clean`  | Delete everything generated (all ignored files) |
-| `mise run format` | Format every file                               |
-| `mise run check`  | Run every check and build the PDF, as CI does   |
-| `mise tasks`      | List all tasks, including each individual check |
+| Command                          | What it does                                    |
+| -------------------------------- | ----------------------------------------------- |
+| `mise run build`                 | Build the PDF                                   |
+| `mise run clean`                 | Delete everything generated (all ignored files) |
+| `mise run format`                | Format every file                               |
+| `mise run check`                 | Run every check and build the PDF, as CI does   |
+| `mise run check:reproducible`    | Build twice and check the PDFs are identical    |
+| `mise run diff:visual <ref.pdf>` | Compare the PDF with an earlier one, as images  |
+| `mise tasks`                     | List all tasks, including each individual check |
 
 ## Project structure
 
-| Path                   | Contents                                     |
-| ---------------------- | -------------------------------------------- |
-| `src/`                 | The CV: `cv.tex`, `cv.cls`, fonts, latexmkrc |
-| `scripts/ats_check.py` | The ATS check                                |
-| `mise.toml`            | Tool versions and tasks                      |
-| `package.json`         | Prettier and markdownlint                    |
-| `pyproject.toml`       | Python tools and libraries                   |
+| Path                     | Contents                                     |
+| ------------------------ | -------------------------------------------- |
+| `src/`                   | The CV: `cv.tex`, `cv.cls`, fonts, latexmkrc |
+| `scripts/ats_check.py`   | The ATS check                                |
+| `scripts/pdf_check.py`   | The PDF check (structure, tagging, layout)   |
+| `scripts/visual_diff.py` | Visual comparison of two PDFs                |
+| `mise.toml`              | Tool versions and tasks                      |
+| `package.json`           | Prettier and markdownlint                    |
+| `pyproject.toml`         | Python tools and libraries                   |
 
 ## Checks
 
@@ -75,11 +83,25 @@ formats it the same way `mise run format` does.
   actionlint (CI workflow).
 - **Spelling:** typos (every file) and cspell (`src/cv.tex`), in American
   English. Add names cspell doesn't know to `cspell.words` in `package.json`.
-- **Build:** no LaTeX warnings.
-- **ATS:** `scripts/ats_check.py` reads the PDF's text with two parsers, pypdf
-  and pdfminer, and checks it against `src/cv.tex`: one A4 page, metadata set,
-  every line, bullet and link present and in order, and no characters or layouts
-  that break parsing. What each parser read is saved to `build/ats/`.
+- **Build:** LuaLaTeX, via `src/latexmkrc`, with no LaTeX warnings. The build is
+  reproducible: the PDF's dates come from the last commit (`SOURCE_DATE_EPOCH`),
+  so the same commit always gives the same bytes.
+- **ATS:** `scripts/ats_check.py` reads the PDF's text with three parsers,
+  pypdf, pdfminer and PyMuPDF, and checks it against `src/cv.tex`: one A4 page,
+  metadata set, every line, bullet and link present and in order, and no
+  characters or layouts that break parsing. What each parser read is saved to
+  `build/ats/`.
+- **PDF:** `scripts/pdf_check.py` checks the file itself: it parses cleanly,
+  metadata and XMP match `\cvmeta`, fonts are embedded Lato subsets with Unicode
+  maps, links are exactly those in `src/cv.tex`, and the tag structure is valid
+  (headings H1 name > H2 sections > H3 entries, lists, links, reading order)
+  with nothing untagged. It also fails on text in the margins, overlapping
+  lines, text under 8.5 pt or low contrast. Page images are saved to
+  `build/render/`.
+- **PDF/UA:** [veraPDF](https://verapdf.org) validates the PDF against PDF/UA-1;
+  its report is saved to `build/verapdf.txt`. Passing it is automated
+  validation, not a full PDF/UA audit, which also needs a person to review the
+  document.
 
 CI runs all of them on every pull request. To block merging when they fail, mark
 both CI jobs as required in the GitHub branch protection settings for `main`.
@@ -102,4 +124,5 @@ To update a tool by hand, change its version, refresh the lockfile, then run
 | --------------------------------------------------- | ---------------- | ------------------------------------------------------------------ |
 | Node, Python, uv, tex-fmt, tombi, actionlint, typos | `mise.toml`      | `mise lock --platform macos-arm64,macos-x64,linux-x64,linux-arm64` |
 | Prettier, markdownlint, cspell                      | `package.json`   | `npm install`                                                      |
-| ruff, pypdf, pdfminer.six                           | `pyproject.toml` | `uv lock --upgrade-package <name>`                                 |
+| ruff, pypdf, pdfminer.six, PyMuPDF                  | `pyproject.toml` | `uv lock --upgrade-package <name>`                                 |
+| veraPDF (Docker image, by digest)                   | `mise.toml`      | (none: update the tag and digest in `check:pdfua`)                 |

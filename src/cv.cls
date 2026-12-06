@@ -4,12 +4,37 @@
 %   * One column, reading order = source order (no minipages, floats, tikz).
 %   * Real text only: no skill bars, icons or images.
 %   * Content is written in normal case; styling never rewrites the text layer.
-%   * PDF metadata (title, author, keywords, language) is set via \cvmeta.
+%   * PDF metadata (title, author, keywords) is set via \cvmeta; the language
+%     is set by \DocumentMetadata in cv.tex.
+%   * Tagged PDF (PDF/UA-1): headings, paragraphs, lists and links are tagged
+%     by LaTeX's own tagging code, enabled by \DocumentMetadata in cv.tex.
 %
-% Compile with XeLaTeX; see latexmkrc.
+% Compile with LuaLaTeX; see latexmkrc. XeLaTeX can't produce a correctly
+% tagged PDF (no real space characters in the text layer).
 
-\NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{cv}[2026/12/01 Single-column ATS-friendly CV]
+\NeedsTeXFormat{LaTeX2e}[2025/11/01]
+\ProvidesClass{cv}[2026/12/06 Single-column ATS-friendly tagged CV]
+
+\ifdefined\directlua\else
+\ClassError{cv}{Compile with LuaLaTeX}{Tagging needs LuaLaTeX, see latexmkrc}
+\fi
+\IfDocumentMetadataF{%
+  \ClassError{cv}{Missing \protect\DocumentMetadata}
+  {Start cv.tex with \protect\DocumentMetadata{tagging=on}}%
+}
+% The CV has no math, so don't generate MathML for it. Don't embed the CSS
+% files (for converting the PDF to HTML) that tagging attaches by default:
+% a CV should have no attachments.
+\tagpdfsetup{
+  math/mathml/luamml/load = false,
+  attach-css              = false,
+  % LaTeX marks bullet lists /Unordered, a PDF 2.0 value; this is PDF 1.7,
+  % where a bullet list is /Disc (ISO 32000-1, table 347).
+  role/new-attribute      = {itemize}{/O /List /ListNumbering /Disc},
+}
+% Leave the non-standard /PTEX.FullBanner key out of the Info dictionary.
+% (Producer and Creator still say what made the PDF.)
+\directlua{pdf.setsuppressoptionalinfo(1)}
 
 \LoadClass[10pt]{article}
 
@@ -48,30 +73,45 @@
 \newfontfamily\cvnamefont{Lato-Lig}[Path=fonts/lato/, Extension=.ttf]
 % Lato 1.x on purpose: under XeLaTeX, Lato 2.x maps "-" to U+2010 in the PDF
 % text layer (breaking URL/keyword matching in ATS) and loses word spaces in
-% some extractors. Lato 1.x extracts as plain ASCII "-" with correct spacing.
+% some extractors. Lato 1.x extracts as plain ASCII "-" with correct spacing
+% (scripts/ats_check.py checks for both).
+
+% ---------------------------------------------------------------- Tagging
+% Paragraphs are tagged P by default. \cvtagas{H1} makes the paragraphs of
+% the current group headings instead, giving the hierarchy
+% name (H1) > section (H2) > entry (H3).
+\newcommand{\cvtagas}[1]{\tagpdfsetup{para/tag=#1}}
 
 % ---------------------------------------------------------------- Sections
+% titlesec bypasses the kernel's heading tagging, so the heading is tagged
+% via \cvtagas. \raggedright is set here as well: without it the tagged
+% heading paragraph raises Underfull \hbox warnings.
 \RequirePackage{titlesec}
 \titleformat{\section}
-{\color{cvaccent}\normalsize\bfseries\addfontfeature{LetterSpace=8}}
+{\cvtagas{H2}\raggedright\color{cvaccent}\normalsize\bfseries\addfontfeature{LetterSpace=8}}
 {}{0pt}{}
 [{\color{cvaccent}\titlerule[0.6pt]}]
 \titlespacing*{\section}{0pt}{9pt}{5pt}
 
 % ---------------------------------------------------------------- Lists
-\RequirePackage{enumitem}
+% Under tagging, LaTeX replaces itemize with its tagged "block" implementation,
+% which ignores enumitem. Its spacing is set on the template instances below
+% (same values the class used with enumitem: topsep 2pt, itemsep 1.5pt,
+% parsep 0pt, leftmargin 1.1em, labelsep 0.5em).
 \RequirePackage{needspace}
-\setlist[itemize]{
-  label     = \textbullet,
-  leftmargin= 1.1em,
-  labelsep  = 0.5em,
-  topsep    = 2pt,
-  itemsep   = 1.5pt,
-  parsep    = 0pt,
-  partopsep = 0pt,
-  % Never split a bullet across pages.
-  before    = {\interlinepenalty=10000\relax},
+\EditInstance{block}{listblock-1}{
+  begin-vspace       = 2pt,
+  begin-extra-vspace = 0pt,
+  para-vspace        = 0pt,
+  left-margin        = 1.1em,
 }
+\EditInstance{list}{itemize-1}{
+  item-vspace = 1.5pt,
+  label-sep   = 0.5em,
+  label-width = 0.6em, % leftmargin - labelsep: label sits flush at the margin
+}
+% Never split a bullet across pages.
+\AddToHook{env/itemize/begin}{\interlinepenalty=10000\relax}
 
 % ---------------------------------------------------------------- Links
 \RequirePackage[hidelinks]{hyperref}
@@ -84,7 +124,7 @@
     pdftitle    = {#2},
     pdfsubject  = {Curriculum Vitae},
     pdfkeywords = {#3},
-    pdflang     = {en-US},
+    pdfcreator  = {LaTeX \fmtversion\space (LuaLaTeX) with cv.cls},
   }%
 }
 
@@ -93,7 +133,7 @@
 \newcommand{\cvsep}{\ |\ }
 \newcommand{\cvheader}[3]{%
   {%
-    {\cvnamefont\fontsize{26pt}{30pt}\selectfont #1\par}\vspace{3pt}%
+    {\cvtagas{H1}\cvnamefont\fontsize{26pt}{30pt}\selectfont #1\par}\vspace{3pt}%
     {\color{cvaccent}\large #2\par}\vspace{3pt}%
     {\color{cvmuted}\small #3\par}%
   }%
@@ -115,7 +155,7 @@
 \newcommand{\cventry}[4]{%
   \par\addvspace{6pt}%
   \Needspace{3.5\baselineskip}%
-  {\bfseries #1}\cvsep{\color{cvaccent}#3}\par
+  {\cvtagas{H3}{\bfseries #1}\cvsep{\color{cvaccent}#3}\par}
   {\color{cvmuted}\small #4\cvsep#2\par}%
   \addvspace{1pt}%
 }
@@ -123,7 +163,7 @@
 % \cvproject{Name}{Tech stack}{link (use \url{})}
 \newcommand{\cvproject}[3]{%
   \par\addvspace{6pt}%
-  {\bfseries #1}\cvsep\textit{#2}\par
+  {\cvtagas{H3}{\bfseries #1}\cvsep\textit{#2}\par}
   {\color{cvmuted}\small #3\par}%
   \addvspace{1pt}%
 }

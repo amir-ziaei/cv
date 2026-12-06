@@ -46,7 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Compile with XeLaTeX (uses latexmkrc)
+      # Reproducible build: date the PDF by the commit, not the build time.
+      - name: Set SOURCE_DATE_EPOCH to the commit time
+        run:
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Compile with LuaLaTeX (uses latexmkrc)
         uses: xu-cheng/latex-action@6549dc21effb2730855a1281407ecfcececc6c1b # 4.1.0
         with:
           root_file: cv.tex
@@ -62,8 +67,8 @@ jobs:
           # needs 2026.12.0). Then replace with: minimum_release_age: 14d
           version: 2026.12.0
 
-      - name: LaTeX log and ATS check
-        run: "mise run check:log ::: check:ats"
+      - name: LaTeX log, ATS, PDF and PDF/UA checks
+        run: "mise run check:log ::: check:ats ::: check:pdf ::: check:pdfua"
 
       - name: Upload CV and extracted text
         if: always()
@@ -73,6 +78,8 @@ jobs:
           path: |
             build/Amir_Ziaei_CV.pdf
             build/ats/
+            build/render/
+            build/verapdf.txt
           if-no-files-found: warn
 
       - name: Prepare the Pages site
