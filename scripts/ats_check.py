@@ -2,7 +2,7 @@
 """ATS readiness check for the compiled CV.
 
 Commercial applicant tracking systems can't be run in CI, so this script
-does the next best thing: it extracts the PDF text layer with three
+does the next best thing: it extracts the PDF text layer with four
 independent parsers and checks the text against what cv.tex says should be
 there.
 
@@ -10,6 +10,9 @@ there.
   * pdfminer    - a layout-analyzing extractor, like many ATS (and the
                   libraries they build on), which groups text into blocks
   * pymupdf     - MuPDF, a C engine with its own font and text handling
+  * poppler     - Poppler's pdftotext, the engine behind many ATS and
+                  document converters. Needs Poppler installed: skipped
+                  with a message if it isn't, except in CI, where it fails
 
 Checks
   PDF       page count, A4 size, metadata, language, no encryption,
@@ -28,7 +31,10 @@ Exit code 0 = all checks passed, 1 = failures (listed on stdout).
 """
 
 import argparse
+import os
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass, field
@@ -414,6 +420,20 @@ def main() -> int:
       p.get_text(sort=False) for p in pymupdf.open(args.pdf)
     ),
   }
+  skipped = ""
+  if shutil.which("pdftotext"):
+    texts["poppler"] = subprocess.run(
+      ["pdftotext", "-enc", "UTF-8", str(args.pdf), "-"],
+      capture_output=True,
+      text=True,
+      encoding="utf-8",
+      check=True,
+    ).stdout
+  elif os.environ.get("CI"):
+    print("ATS check: FAIL pdftotext (Poppler) is not installed")
+    return 1
+  else:
+    skipped = " SKIPPED poppler: pdftotext is not installed (see README)"
 
   if args.dump:
     args.dump.mkdir(parents=True, exist_ok=True)
@@ -429,8 +449,10 @@ def main() -> int:
     f"ATS check: {r.passes} passed, {len(r.failures)} failed "
     f"({len(exp.sections)} sections, {len(exp.entries)} entries, "
     f"{len(exp.items)} bullets, {len(exp.links)} links, "
-    f"{len(exp.keywords)} keywords)"
+    f"{len(exp.keywords)} keywords; parsers: {', '.join(texts)})"
   )
+  if skipped:
+    print(skipped)
   for f in r.failures:
     print(f"  FAIL {f}")
   return 1 if r.failures else 0

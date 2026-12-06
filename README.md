@@ -8,22 +8,23 @@ validated with veraPDF).
 
 You need [TeX Live](https://tug.org/texlive/) 2026 or later (for LuaLaTeX's PDF
 tagging) and [mise](https://mise.jdx.dev). mise installs every other tool at the
-version this repo pins. The PDF/UA check also needs
-[Docker](https://www.docker.com) running; without it, `mise run check` skips
-that one check and says so.
+version this repo pins. Two checks need more: the ATS check reads the PDF with
+[Poppler](https://poppler.freedesktop.org) too, and the PDF/UA check needs
+[Docker](https://www.docker.com) running. Without them, `mise run check` skips
+that part and says so; CI always runs both.
 
 **macOS**, with [Homebrew](https://brew.sh) (MacTeX is TeX Live for macOS):
 
 ```bash
 brew install --cask mactex-no-gui
-brew install mise
+brew install mise poppler
 ```
 
 **Linux** (Debian, Ubuntu):
 
 ```bash
 sudo apt update
-sudo apt install git curl texlive-luatex texlive-latex-extra latexmk chktex
+sudo apt install git curl texlive-luatex texlive-latex-extra latexmk chktex poppler-utils
 curl https://mise.run | sh
 ```
 
@@ -88,11 +89,11 @@ formats it the same way `mise run format` does.
   so the same commit always gives the same bytes. CI builds with the newest TeX
   Live; `src/cv.cls` supports both the LaTeX kernel TeX Live 2026 shipped with
   (2025-11-01) and later ones, whose tagged lists and headings work differently.
-- **ATS:** `scripts/ats_check.py` reads the PDF's text with three parsers,
-  pypdf, pdfminer and PyMuPDF, and checks it against `src/cv.tex`: one A4 page,
-  metadata set, every line, bullet and link present and in order, and no
-  characters or layouts that break parsing. What each parser read is saved to
-  `build/ats/`.
+- **ATS:** `scripts/ats_check.py` reads the PDF's text with four parsers, pypdf,
+  pdfminer, PyMuPDF and Poppler (`pdftotext`), and checks it against
+  `src/cv.tex`: one A4 page, metadata set, every line, bullet and link present
+  and in order, and no characters or layouts that break parsing. What each
+  parser read is saved to `build/ats/`.
 - **PDF:** `scripts/pdf_check.py` checks the file itself: it parses cleanly,
   metadata and XMP match `\cvmeta`, fonts are embedded Lato subsets with Unicode
   maps, links are exactly those in `src/cv.tex`, and the tag structure is valid
