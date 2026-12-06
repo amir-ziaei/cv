@@ -56,6 +56,11 @@ jobs:
       - name: Restore build directory ownership
         run: sudo chown -R "$(id -u):$(id -g)" build
 
+      - name: Install Poppler (pdftotext, for the ATS check)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           # mise itself is exempt from the 14-day rule until 2026-12-15 (mise.lock
