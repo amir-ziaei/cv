@@ -67,15 +67,15 @@ formats it the same way `mise run format` does.
 
 ## Project structure
 
-| Path                     | Contents                                     |
-| ------------------------ | -------------------------------------------- |
-| `src/`                   | The CV: `cv.tex`, `cv.cls`, fonts, latexmkrc |
-| `scripts/ats_check.py`   | The ATS check                                |
-| `scripts/pdf_check.py`   | The PDF check (structure, tagging, layout)   |
-| `scripts/visual_diff.py` | Visual comparison of two PDFs                |
-| `mise.toml`              | Tool versions and tasks                      |
-| `package.json`           | Prettier and markdownlint                    |
-| `pyproject.toml`         | Python tools and libraries                   |
+| Path                     | Contents                                               |
+| ------------------------ | ------------------------------------------------------ |
+| `src/`                   | The CV: `cv.tex`, `cv.cls`, `cv.lua`, fonts, latexmkrc |
+| `scripts/ats_check.py`   | The ATS check                                          |
+| `scripts/pdf_check.py`   | The PDF check (structure, tagging, layout)             |
+| `scripts/visual_diff.py` | Visual comparison of two PDFs                          |
+| `mise.toml`              | Tool versions and tasks                                |
+| `package.json`           | Prettier and markdownlint                              |
+| `pyproject.toml`         | Python tools and libraries                             |
 
 ## Checks
 

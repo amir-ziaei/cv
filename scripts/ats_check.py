@@ -124,12 +124,20 @@ def tex_to_text(s: str) -> str:
         args.append(body)
       src = src[: m.start()] + args[keep - 1] + src[i:]
 
+  # \cvrole{Title}{dates} -> "Title (dates)"; \cvdot -> " · "
+  s = re.sub(r"\\cvdot(?![A-Za-z])", " \u00b7 ", s)
+  while m := re.search(r"\\cvrole(?![A-Za-z])", s):
+    title, i = read_group(s, m.end())
+    dates, i = read_group(s, i)
+    s = s[: m.start()] + f"{title} ({dates})" + s[i:]
   s = unwrap("href", 2, s)
   for cmd in ("url", "textbf", "textit", "emph", "mbox"):
     s = unwrap(cmd, 1, s)
   en, em = "\u2013", "\u2014"
   lsq, rsq, ldq, rdq = "\u2018", "\u2019", "\u201c", "\u201d"
   replacements = [
+    ("~", " "),
+    (r"\textasciitilde{}", "~"),
     (r"\cvsep", " | "),
     (r"\textendash{}", en),
     (r"\textendash", en),
@@ -145,7 +153,6 @@ def tex_to_text(s: str) -> str:
     ("''", rdq),
     ("`", lsq),
     ("'", rsq),
-    ("~", " "),
   ]
   for a, b in replacements:
     s = s.replace(a, b)
@@ -163,6 +170,7 @@ class Expected:
   sections: list[str]
   entries: list[tuple[str, str]]  # (first line, second line)
   projects: list[str]
+  roles: list[str]  # \cvroles lines
   items: list[str]
   keywords: list[str]
   links: list[tuple[str, str]]  # (URL, visible text)
@@ -192,8 +200,11 @@ def parse_source(path: Path) -> Expected:
     f"{tex_to_text(n)} | {tex_to_text(t)}"
     for n, t, _ in macro_args(body, "cvproject", 3)
   ]
+  roles = [tex_to_text(n) for (n,) in macro_args(body, "cvroles", 1)]
+  # A nested list ends its parent item's own text: the parent is its label
+  # (e.g. "Sony - PlayStation:"), then each nested item counts as a bullet.
   items = [
-    tex_to_text(m.group(1))
+    tex_to_text(m.group(1).replace(r"\begin{itemize}", ""))
     for m in re.finditer(
       r"\\item\s+(.*?)(?=\\item(?![A-Za-z])|\\end\{itemize\})", body, re.S
     )
@@ -212,6 +223,7 @@ def parse_source(path: Path) -> Expected:
     sections=[tex_to_text(s) for (s,) in macro_args(body, "section", 1)],
     entries=entries,
     projects=projects,
+    roles=roles,
     items=items,
     keywords=[k.strip() for k in keywords.split(",") if k.strip()],
     links=links,
@@ -377,6 +389,12 @@ def check_text(text: str, parser: str, r: Report, exp: Expected) -> None:
     r.check(
       proj in lines,
       f"[{parser}] project heading missing or split: {proj!r}",
+    )
+
+  for line in exp.roles:
+    r.check(
+      line in lines,
+      f"[{parser}] roles line missing or split: {line!r}",
     )
 
   flat, pos = squash(text), 0
