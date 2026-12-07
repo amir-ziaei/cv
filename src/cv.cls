@@ -174,7 +174,16 @@
 \AddToHook{env/itemize/begin}{\interlinepenalty=10000\relax}
 
 % ---------------------------------------------------------------- Links
+% Links are the accent color, and nothing else is in body text (job titles
+% are not), so color alone says what can be clicked. No boxes or underlines.
+% The PDF opens on the page alone: no bookmarks panel, which only takes
+% room on a one-page CV (the bookmarks are still there).
 \RequirePackage[hidelinks]{hyperref}
+\hypersetup{
+  colorlinks = true,
+  allcolors  = cvaccent,
+  pdfpagemode = UseNone,
+}
 \urlstyle{same}
 
 % \cvmeta{author}{title}{keywords}: PDF document properties.
@@ -222,7 +231,7 @@
 \newcommand{\cventry}[4]{%
   \par\addvspace{4pt plus 4pt}%
   \Needspace{3.5\baselineskip}%
-  {\cvtagas{H3}{\bfseries #1}\cvsep{\color{cvaccent}#3}\par}
+  {\cvtagas{H3}{\bfseries #1}\cvsep#3\par}
   {\color{cvmuted}\small #4\cvsep#2\par}%
   \addvspace{1pt}%
 }
@@ -235,7 +244,7 @@
   {\color{cvmuted}\small #1\par}%
   \addvspace{1pt}%
 }
-\newcommand{\cvrole}[2]{{\color{cvaccent}#1} (#2)}
+\newcommand{\cvrole}[2]{{\color{cvtext}#1} (#2)}
 \newcommand{\cvdot}{\ \textperiodcentered\ }
 
 % \cvproject{Name}{Tech stack}{link (use \url{})}
