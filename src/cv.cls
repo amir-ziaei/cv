@@ -222,14 +222,15 @@
 \newcommand{\cventry}[4]{%
   \par\addvspace{4pt plus 4pt}%
   \Needspace{3.5\baselineskip}%
-  {\cvtagas{H3}{\bfseries #1}\IfBlankF{#3}{\cvsep{\color{cvaccent}#3}}\par}
+  {\cvtagas{H3}{\bfseries #1}\cvsep{\color{cvaccent}#3}\par}
   {\color{cvmuted}\small #4\cvsep#2\par}%
   \addvspace{1pt}%
 }
 
 % \cvroles{\cvrole{Title}{dates}\cvdot\cvrole{Title}{dates}}: the roles held
 % at one employer, e.g. before and after a promotion, on a line under the
-% entry's dates. Use with an empty role in \cventry.
+% entry's dates. The \cventry role is the latest one, so parsers that read
+% "Organization | Role" still find a title.
 \newcommand{\cvroles}[1]{%
   {\color{cvmuted}\small #1\par}%
   \addvspace{1pt}%

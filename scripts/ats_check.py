@@ -191,11 +191,7 @@ def parse_source(path: Path) -> Expected:
 
   entries = [
     (
-      # An entry with an empty role (its roles on a \cvroles line) is
-      # headed by the organization alone.
-      f"{tex_to_text(org)} | {tex_to_text(role)}"
-      if role.strip()
-      else tex_to_text(org),
+      f"{tex_to_text(org)} | {tex_to_text(role)}",
       f"{tex_to_text(dates)} | {tex_to_text(loc)}",
     )
     for org, loc, role, dates in macro_args(body, "cventry", 4)
