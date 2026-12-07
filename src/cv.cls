@@ -203,22 +203,46 @@
 \lua_load_module:n {cv}
 \tl_new:N \l__cv_rgb_tl
 \dim_new:N \l__cv_em_dim
-\cs_new_protected:Npn \__cv_link_arrow:
+\cs_new_protected:Npn \__cv_link_arrow:n #1
 {
   \color_export:nnN {cvlink} {space-sep-rgb} \l__cv_rgb_tl
   \dim_set:Nn \l__cv_em_dim {1em}
   \nobreak%
   \tag_mc_end_push:
   \tag_mc_begin:n {artifact}
-  \hbox_to_wd:nn {0.42em}
+  \hbox_to_wd:nn {#1}
   {\tex_pdfextension:D literal {\lua_now:n {cv_link_arrow{}}}\tex_hss:D}
   \tag_mc_end:
   \tag_mc_begin_pop:n {}
 }
+% Any gap between two characters reads as a space to text extractors
+% (Poppler, used by many ATS tools, splits at 0.1em), so an arrow with its
+% own width would turn "speed-up)." into "speed-up )." Before a period or a
+% comma the arrow takes no width and hangs over it instead: the arrow is
+% raised and the punctuation is low, so they don't touch. A closing
+% parenthesis right after the link is set first, and the arrow follows it.
+% ")", made from its character code to keep chktex from pairing it.
+\tl_const:Ne \c__cv_rparen_tl { \char_generate:nn {41} {12} }
+\cs_new_protected:Npn \__cv_arrow_after_link:
+{
+  \exp_after:wN \peek_charcode_remove:NTF \c__cv_rparen_tl
+  { \c__cv_rparen_tl \__cv_arrow_before_punct: }
+  { \__cv_arrow_before_punct: }
+}
+\cs_new_protected:Npn \__cv_arrow_before_punct:
+{
+  \peek_charcode:NTF . % chktex 26
+  { \__cv_link_arrow:n {0pt} }
+  {
+    \peek_charcode:NTF , % chktex 26
+    { \__cv_link_arrow:n {0pt} }
+    { \__cv_link_arrow:n {0.42em} }
+  }
+}
 \AtBeginDocument{%
   \NewCommandCopy\cv@orighref\href%
   \RenewDocumentCommand\href{O{}mm}
-  {\mode_leave_vertical:\hbox:n{\cv@orighref[#1]{#2}{#3}}\__cv_link_arrow:}
+  {\mode_leave_vertical:\hbox:n{\cv@orighref[#1]{#2}{#3}}\__cv_arrow_after_link:}
 }
 \ExplSyntaxOff%
 \urlstyle{same}
