@@ -53,18 +53,17 @@ from pypdf.generic import (
 )
 
 CM = 72 / 2.54
-MARGIN_X = 1.6 * CM  # \geometry hmargin in cv.cls
+MARGIN_X = 1.4 * CM  # \geometry hmargin in cv.cls
 MIN_EDGE = 1.0 * CM  # no text closer than this to the top or bottom edge
 MIN_FONT_PT = 8.5
 MIN_CONTRAST = 4.5
 FONT_RE = re.compile(r"^[A-Z]{6}\+Lato-(Light|Regular|Bold|Italic|BoldItalic)$")
-BULLET = "•"
+BULLETS = ("\u2022", "\u2013")  # bullet, en dash: top-level, nested items
 INFO_KEYS = {
   "/Title",
   "/Author",
   "/Subject",
   "/Keywords",
-  "/Creator",
   "/Producer",
   "/CreationDate",
   "/ModDate",
@@ -191,8 +190,11 @@ def check_metadata(reader: PdfReader, r: Report, exp: Expected) -> None:
     r.check(
       info.get(key) == value, f"Info {key} is {info.get(key)!r}, not {value!r}"
     )
-  for key in ("/Creator", "/Producer"):
-    r.check(bool(info.get(key)), f"Info {key} is empty")
+  r.check(bool(info.get("/Producer")), "Info /Producer is empty")
+  # macOS shows Info /Creator as the author (see \cvmeta in cv.cls).
+  r.check(
+    "/Creator" not in info, "Info /Creator is set: macOS shows it as author"
+  )
   extra = set(info) - INFO_KEYS
   r.check(not extra, f"non-standard Info keys: {sorted(extra)}")
 
@@ -248,10 +250,7 @@ def check_metadata(reader: PdfReader, r: Report, exp: Expected) -> None:
     xmp.pdf_producer == info.get("/Producer"),
     "XMP pdf:Producer != Info /Producer",
   )
-  r.check(
-    xmp.xmp_creator_tool == info.get("/Creator"),
-    "XMP xmp:CreatorTool != Info /Creator",
-  )
+  r.check(bool(xmp.xmp_creator_tool), "XMP xmp:CreatorTool is empty")
   if created and xmp.xmp_create_date:
     xc = xmp.xmp_create_date
     xc = xc if xc.tzinfo else xc.replace(tzinfo=UTC)
@@ -437,6 +436,18 @@ class Elem:
     for k in self.kids:
       if isinstance(k, Elem):
         yield from k.walk()
+
+
+def own_text(e: Elem, content) -> str:
+  """An element's text, leaving out any lists nested in it."""
+  out = ""
+  for k in e.kids:
+    if isinstance(k, Elem):
+      if k.std != "L":
+        out += own_text(k, content)
+    elif k[0] == "mc":
+      out += content[k[1]].text.get(k[2], "")
+  return out
 
 
 def build_tree(reader: PdfReader, r: Report) -> Elem | None:
@@ -650,11 +661,12 @@ def check_tagging(path: Path, reader: PdfReader, r: Report, exp: Expected):
       for k in e.kids:
         if isinstance(k, Elem) and k.std == "Lbl":
           r.check(
-            ws(k.text(content)) == BULLET,
-            f"list label is {k.text(content)!r}, not a bullet",
+            ws(k.text(content)) in BULLETS,
+            f"list label is {k.text(content)!r}, not a bullet or dash",
           )
         if isinstance(k, Elem) and k.std == "LBody":
-          items.append(ws(k.text(content)))
+          # A nested list's items are counted on their own.
+          items.append(ws(own_text(k, content)))
   r.check(
     [squash(i) for i in items] == [squash(i) for i in exp.items],
     f"list items in the structure ({len(items)}) != bullets in cv.tex "
