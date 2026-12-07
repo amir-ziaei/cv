@@ -65,6 +65,11 @@
 \definecolor{cvtext}{HTML}{1A1A1A}
 \definecolor{cvaccent}{HTML}{1F4E79}
 \definecolor{cvmuted}{HTML}{4D4D4D}
+\definecolor{cvlink}{HTML}{8A6410}
+% The same color for l3color, which draws the link arrows (see \href).
+\ExplSyntaxOn%
+\color_set:nnn { cvlink } { HTML } { 8A6410 }
+\ExplSyntaxOff%
 % Set the text color here, not as a fontspec Color option: a font-level color
 % overrides every \color command, which would hide the accent and muted colors.
 \AtBeginDocument{\color{cvtext}}
@@ -174,16 +179,48 @@
 \AddToHook{env/itemize/begin}{\interlinepenalty=10000\relax}
 
 % ---------------------------------------------------------------- Links
-% Links are the accent color, and nothing else is in body text (job titles
-% are not), so color alone says what can be clicked. No boxes or underlines.
+% Links have their own color, a dark gold (cvlink), kept apart from the
+% navy of headings and job titles (navy and gold); it prints as mid-grey in
+% black and white.
+% A small arrow after each link is the second cue, one that doesn't rely on
+% color (WCAG 1.4.1), so it works in print too.
 % The PDF opens on the page alone: no bookmarks panel, which only takes
 % room on a one-page CV (the bookmarks are still there).
 \RequirePackage[hidelinks]{hyperref}
 \hypersetup{
-  colorlinks = true,
-  allcolors  = cvaccent,
+  colorlinks  = true,
+  allcolors   = cvlink,
   pdfpagemode = UseNone,
 }
+% \href is followed by a small north-east arrow, drawn with PDF path
+% operators rather than typed as a character: an arrow glyph would show up
+% in extracted text (ATS tools, copy and paste), and a drawing doesn't. It is
+% tagged as an artifact (decoration), outside the Link structure element,
+% so screen readers skip it too. A link and its arrow never break across
+% lines.
+% The arrow's drawing comes from cv_link_arrow in src/cv.lua.
+\ExplSyntaxOn%
+\lua_load_module:n {cv}
+\tl_new:N \l__cv_rgb_tl
+\dim_new:N \l__cv_em_dim
+\cs_new_protected:Npn \__cv_link_arrow:
+{
+  \color_export:nnN {cvlink} {space-sep-rgb} \l__cv_rgb_tl
+  \dim_set:Nn \l__cv_em_dim {1em}
+  \nobreak%
+  \tag_mc_end_push:
+  \tag_mc_begin:n {artifact}
+  \hbox_to_wd:nn {0.42em}
+  {\tex_pdfextension:D literal {\lua_now:n {cv_link_arrow{}}}\tex_hss:D}
+  \tag_mc_end:
+  \tag_mc_begin_pop:n {}
+}
+\AtBeginDocument{%
+  \NewCommandCopy\cv@orighref\href%
+  \RenewDocumentCommand\href{O{}mm}
+  {\mode_leave_vertical:\hbox:n{\cv@orighref[#1]{#2}{#3}}\__cv_link_arrow:}
+}
+\ExplSyntaxOff%
 \urlstyle{same}
 
 % \cvmeta{author}{title}{keywords}: PDF document properties.
@@ -231,7 +268,7 @@
 \newcommand{\cventry}[4]{%
   \par\addvspace{4pt plus 4pt}%
   \Needspace{3.5\baselineskip}%
-  {\cvtagas{H3}{\bfseries #1}\cvsep#3\par}
+  {\cvtagas{H3}{\bfseries #1}\cvsep{\color{cvaccent}#3}\par}
   {\color{cvmuted}\small #4\cvsep#2\par}%
   \addvspace{1pt}%
 }
@@ -244,7 +281,7 @@
   {\color{cvmuted}\small #1\par}%
   \addvspace{1pt}%
 }
-\newcommand{\cvrole}[2]{{\color{cvtext}#1} (#2)}
+\newcommand{\cvrole}[2]{{\color{cvaccent}#1} (#2)}
 \newcommand{\cvdot}{\ \textperiodcentered\ }
 
 % \cvproject{Name}{Tech stack}{link (use \url{})}
