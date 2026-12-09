@@ -6,7 +6,7 @@ minimum_release_age = "14d"
 [tools]
 node = "26.13.1"
 python = "3.15.2"
-uv = "0.13.9"
+uv = "0.13.10"
 actionlint = "1.7.12"
 typos = "1.52.2"
 tombi = "1.11.3"
