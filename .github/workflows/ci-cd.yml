@@ -35,7 +35,7 @@ jobs:
         with:
           # mise itself is exempt from the 14-day rule until 2026-12-15 (mise.lock
           # needs 2026.12.0). Then replace with: minimum_release_age: 14d
-          version: 2026.12.0
+          version: 2026.12.3
 
       - name: Static checks
         run: mise run lint
@@ -55,7 +55,7 @@ jobs:
         with:
           # mise itself is exempt from the 14-day rule until 2026-12-15 (mise.lock
           # needs 2026.12.0). Then replace with: minimum_release_age: 14d
-          version: 2026.12.0
+          version: 2026.12.3
 
       # Same command as locally: LuaLaTeX via latexmkrc, in the TeX Live image
       # pinned in mise.toml (TEXLIVE_IMAGE).
